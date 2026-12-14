@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import fieldworkMark from './assets/fieldwork-mark.png';
 
 const links = [
@@ -34,14 +34,23 @@ export default function SiteHeader() {
     }
   }
 
+  const brand = (
+    <>
+      <img className="brand-mark" src={fieldworkMark} alt="" width="38" height="38" draggable={false} />
+      <span>Fieldwork</span>
+    </>
+  );
+
   return (
     <header className="site-bar" onKeyDown={handleKeyDown}>
       <div className="wrap bar-content">
-        <NavLink className="brand" to="/" end aria-label="Fieldwork home"
-          onClick={() => setMenuOpen(false)}>
-          <img className="brand-mark" src={fieldworkMark} alt="" width="38" height="38" draggable={false} />
-          <span>Fieldwork</span>
-        </NavLink>
+        {pathname === '/' ? (
+          <span className="brand">{brand}</span>
+        ) : (
+          <Link className="brand" to="/" aria-label="Fieldwork home" onClick={() => setMenuOpen(false)}>
+            {brand}
+          </Link>
+        )}
         <button className="menu-toggle" type="button" ref={menuButton}
           aria-expanded={menuOpen} aria-controls="site-navigation"
           onClick={() => setMenuOpen((open) => !open)}>
