@@ -23,8 +23,8 @@ services:
       timeout: 4s
       retries: 10
     depends_on:
-      database:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - application
       - data
@@ -43,6 +43,22 @@ services:
       retries: 10
     volumes:
       - facilities-data:/var/lib/postgresql/data
+    networks:
+      - data
+
+  migrate:
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/migrations/run.sh"]
+    environment:
+      PGHOST: database
+      PGDATABASE: facilities
+      PGUSER: postgres
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./database/migrations:/migrations:ro
     networks:
       - data
 

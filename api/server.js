@@ -61,53 +61,166 @@ function readText(body, field, maxLength) {
   return value;
 }
 
+function readId(value, label, optional = false) {
+  if (optional && (value === null || value === undefined || value === '')) return null;
+  const id = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+    throw new HttpError(400, label + ' must be a valid ID.');
+  }
+  return id;
+}
+
+function readCode(body, field, limit) {
+  const code = readText(body, field, limit).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9-]+$/.test(code) || code.length > limit) {
+    throw new HttpError(400, 'Use letters, numbers, and hyphens for the code or tag.');
+  }
+  return code;
+}
+
+function readCategory(category) {
+  if (!categories.includes(category)) throw new HttpError(400, 'Choose a valid category.');
+  return category;
+}
+
+function sendRecords(response, rows, id) {
+  if (id === null) return send(response, 200, rows);
+  if (!rows.length) throw new HttpError(404, 'Record not found.');
+  return send(response, 200, rows[0]);
+}
+
+async function handleBuildings(request, response, id) {
+  if (request.method === 'GET') {
+    const { rows } = await pool.query(
+      'SELECT * FROM buildings WHERE ($1::int IS NULL OR id = $1) ORDER BY name, code',
+      [id],
+    );
+    return sendRecords(response, rows, id);
+  }
+
+  if (request.method === 'POST' && id === null) {
+    const body = await readJson(request);
+    const { rows: [created] } = await pool.query(
+      'INSERT INTO buildings (code, name, area) VALUES ($1, $2, $3) RETURNING *',
+      [readCode(body, 'code', 12), readText(body, 'name', 80), readText(body, 'area', 80)],
+    );
+    return send(response, 201, created);
+  }
+
+  if (request.method === 'PATCH' && id !== null) {
+    const body = await readJson(request);
+    const { rows } = await pool.query(
+      'UPDATE buildings SET name = $1, area = $2 WHERE id = $3 RETURNING *',
+      [readText(body, 'name', 80), readText(body, 'area', 80), id],
+    );
+    return sendRecords(response, rows, id);
+  }
+  throw new HttpError(404, 'Endpoint not found.');
+}
+
+async function handleEquipment(request, response, id, query) {
+  if (request.method === 'GET') {
+    const buildingId = readId(query.get('buildingId'), 'Building', true);
+    const { rows } = await pool.query(
+      `SELECT equipment.*, buildings.name AS building_name
+       FROM equipment JOIN buildings ON buildings.id = equipment.building_id
+       WHERE ($1::int IS NULL OR equipment.id = $1)
+         AND ($2::int IS NULL OR equipment.building_id = $2)
+       ORDER BY equipment.name, equipment.tag`,
+      [id, buildingId],
+    );
+    return sendRecords(response, rows, id);
+  }
+
+  if (request.method === 'POST' && id === null) {
+    const body = await readJson(request);
+    const { rows: [created] } = await pool.query(
+      'INSERT INTO equipment (building_id, tag, name, room, category) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [readId(body.buildingId, 'Building'), readCode(body, 'tag', 18), readText(body, 'name', 80),
+        readText(body, 'room', 80), readCategory(body.category)],
+    );
+    return send(response, 201, created);
+  }
+
+  if (request.method === 'PATCH' && id !== null) {
+    const body = await readJson(request);
+    const { rows } = await pool.query(
+      'UPDATE equipment SET name = $1, room = $2, category = $3 WHERE id = $4 RETURNING *',
+      [readText(body, 'name', 80), readText(body, 'room', 80), readCategory(body.category), id],
+    );
+    return sendRecords(response, rows, id);
+  }
+  throw new HttpError(404, 'Endpoint not found.');
+}
+
+async function handleRequests(request, response, id, query) {
+  if (request.method === 'GET' && id === null) {
+    const buildingId = readId(query.get('buildingId'), 'Building', true);
+    const equipmentId = readId(query.get('equipmentId'), 'Equipment', true);
+    const { rows } = await pool.query(
+      `SELECT * FROM requests
+       WHERE ($1::int IS NULL OR building_id = $1) AND ($2::int IS NULL OR equipment_id = $2)
+       ORDER BY id DESC`,
+      [buildingId, equipmentId],
+    );
+    return send(response, 200, rows);
+  }
+
+  if (request.method === 'POST' && id === null) {
+    const body = await readJson(request);
+    const buildingId = readId(body.buildingId, 'Building', true);
+    const equipmentId = readId(body.equipmentId, 'Equipment', true);
+    if (!priorities.includes(body.priority)) throw new HttpError(400, 'Choose a valid priority.');
+    if (equipmentId !== null && buildingId === null) {
+      throw new HttpError(400, 'Choose a building for the selected equipment.');
+    }
+    const { rows: [created] } = await pool.query(
+      `INSERT INTO requests (title, location, category, priority, description, building_id, equipment_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [readText(body, 'title', 100), readText(body, 'location', 80), readCategory(body.category),
+        body.priority, readText(body, 'description', 1000), buildingId, equipmentId],
+    );
+    return send(response, 201, created);
+  }
+
+  if (request.method === 'PATCH' && id !== null) {
+    const { status } = await readJson(request);
+    if (!statuses.includes(status)) {
+      throw new HttpError(400, 'Choose a valid status.');
+    }
+    const { rows: [updated] } = await pool.query(
+      'UPDATE requests SET status = $1 WHERE id = $2 RETURNING *',
+      [status, id],
+    );
+    if (!updated) throw new HttpError(404, 'Request not found.');
+    return send(response, 200, updated);
+  }
+  throw new HttpError(404, 'Endpoint not found.');
+}
+
+const routes = {
+  buildings: handleBuildings,
+  equipment: handleEquipment,
+  requests: handleRequests,
+};
+
 const server = createServer(async (request, response) => {
   try {
-    const path = new URL(request.url, 'http://localhost').pathname;
-    if (request.method === 'GET' && path === '/readyz') {
-      await pool.query('SELECT 1 FROM requests LIMIT 1');
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+    if (request.method === 'GET' && pathname === '/readyz') {
+      await pool.query('SELECT 1 FROM buildings LIMIT 1');
       return send(response, 200, { ready: true });
     }
 
-    if (path === '/api/requests' && request.method === 'GET') {
-      const { rows } = await pool.query('SELECT * FROM requests ORDER BY id DESC');
-      return send(response, 200, rows);
-    }
-
-    if (path === '/api/requests' && request.method === 'POST') {
-      const body = await readJson(request);
-      if (!categories.includes(body.category) || !priorities.includes(body.priority)) {
-        throw new HttpError(400, 'Choose a valid category and priority.');
-      }
-      const { rows: [created] } = await pool.query(
-        'INSERT INTO requests (title, location, category, priority, description) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-        [readText(body, 'title', 100), readText(body, 'location', 80), body.category, body.priority, readText(body, 'description', 1000)],
-      );
-      return send(response, 201, created);
-    }
-
-    const match = /^\/api\/requests\/(\d+)$/.exec(path);
-    if (match && request.method === 'PATCH') {
-      const id = Number(match[1]);
-      if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
-        throw new HttpError(404, 'Request not found.');
-      }
-      const { status } = await readJson(request);
-      if (!statuses.includes(status)) {
-        throw new HttpError(400, 'Choose a valid status.');
-      }
-      const { rows: [updated] } = await pool.query(
-        'UPDATE requests SET status = $1 WHERE id = $2 RETURNING *',
-        [status, id],
-      );
-      if (!updated) throw new HttpError(404, 'Request not found.');
-      return send(response, 200, updated);
-    }
-
-    request.resume();
-    return send(response, 404, { error: 'Endpoint not found.' });
+    const match = /^\/api\/(buildings|equipment|requests)(?:\/(\d+))?$/.exec(pathname);
+    if (!match) throw new HttpError(404, 'Endpoint not found.');
+    const id = readId(match[2], 'Record', true);
+    return await routes[match[1]](request, response, id, searchParams);
   } catch (error) {
+    request.resume();
     if (error instanceof HttpError) return send(response, error.status, { error: error.message });
+    if (error.code === '23505') return send(response, 409, { error: 'That building code or equipment tag is already in use.' });
+    if (error.code === '23503') return send(response, 400, { error: 'Choose an existing building and equipment that belongs to it.' });
     console.error('API request failed', error.message);
     return send(response, 503, { error: 'The service is temporarily unavailable.' });
   }
