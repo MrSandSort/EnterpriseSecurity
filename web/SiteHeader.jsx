@@ -39,7 +39,7 @@ export default function SiteHeader() {
       <div className="wrap bar-content">
         <NavLink className="brand" to="/" end aria-label="Fieldwork home"
           onClick={() => setMenuOpen(false)}>
-          <img className="brand-mark" src={fieldworkMark} alt="" width="38" height="38" />
+          <img className="brand-mark" src={fieldworkMark} alt="" width="38" height="38" draggable={false} />
           <span>Fieldwork</span>
         </NavLink>
         <button className="menu-toggle" type="button" ref={menuButton}

@@ -33,8 +33,8 @@ export default function Home() {
           <p>Find a building or piece of equipment and see its maintenance history.</p>
         </div>
         <div className="directory-links">
-          <Link className="text-link" to="/buildings">Browse buildings <span aria-hidden="true">→</span></Link>
-          <Link className="text-link" to="/equipment">Browse equipment <span aria-hidden="true">→</span></Link>
+          <Link className="button secondary" to="/buildings">Browse buildings</Link>
+          <Link className="button secondary" to="/equipment">Browse equipment</Link>
         </div>
       </section>
 
@@ -43,7 +43,7 @@ export default function Home() {
           <h2 id="help-title">Before you submit</h2>
           <p>Use the building and room number, describe what you observed, and choose a priority based on the impact.</p>
         </div>
-        <Link className="text-link" to="/help">Read the reporting guide <span aria-hidden="true">→</span></Link>
+        <Link className="button secondary" to="/help">Read the reporting guide</Link>
       </section>
     </main>
   );
