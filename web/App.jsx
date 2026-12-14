@@ -53,7 +53,10 @@ export default function App() {
 
       <footer className="site-footer">
         <div className="wrap footer-content">
-          <span>Fieldwork Facilities Desk</span>
+          <div className="footer-identity">
+            <span>Fieldwork Facilities Desk</span>
+            <span className="footer-credit">Project by <strong>Sandesh Paudel</strong></span>
+          </div>
           {pathname === '/help' ? <Link to="/">Home</Link> : <Link to="/help">Reporting guide</Link>}
         </div>
       </footer>

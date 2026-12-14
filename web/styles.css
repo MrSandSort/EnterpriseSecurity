@@ -124,7 +124,9 @@ dialog input, dialog select, dialog textarea { font-weight: 400; }
 .text-link { display: inline-block; color: var(--accent); font-weight: 750; text-underline-offset: 4px; }
 .text-link:hover, .site-footer a:hover { text-decoration-thickness: 2px; }
 .site-footer { background: #fff; border-top: 1px solid var(--border); }
-.footer-content { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 68px; color: var(--muted); font-size: .85rem; }
+.footer-content { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 68px; padding-block: 12px; color: var(--muted); font-size: .85rem; }
+.footer-identity { display: grid; gap: 3px; }
+.footer-credit { font-size: .8rem; }
 .site-footer a { color: var(--accent); text-underline-offset: 4px; }
 
 .guide-main { padding-bottom: 56px; }
