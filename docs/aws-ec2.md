@@ -4,10 +4,10 @@ Run the AWS CLI commands from the repository root. The [CloudFormation template]
 
 ## 1. Activate the lab and check the CLI
 
-Start AWS Academy Learner Lab. Open **AWS Details → AWS CLI** and add the temporary access key, secret key, and session token to your local AWS credentials file under `[fieldwork-lab]`. Set `aws_region` to the Region shown in your lab console. The value below is an example.
+Start AWS Academy Learner Lab. Open **AWS Details → AWS CLI** and add the temporary access key, secret key, and session token to your local AWS credentials file. Set `aws_profile` to the name of that profile and `aws_region` to the Region shown in your lab console.
 
 ```sh
-aws_profile=fieldwork-lab
+aws_profile=fieldwork
 aws_region=us-east-1
 stack_name=fieldwork-coursework
 aws sts get-caller-identity --profile "$aws_profile" --region "$aws_region"
