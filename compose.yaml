@@ -1,0 +1,57 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - presentation
+      - application
+
+  api:
+    build: ./api
+    environment:
+      PGHOST: database
+      PGDATABASE: facilities
+      PGUSER: facilities_app
+      PGPASSWORD: "${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - application
+      - data
+
+  database:
+    build: ./database
+    environment:
+      POSTGRES_DB: facilities
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      APP_DB_PASSWORD: "${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d facilities"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    volumes:
+      - facilities-data:/var/lib/postgresql/data
+    networks:
+      - data
+
+networks:
+  presentation:
+  application:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  facilities-data:
