@@ -4,57 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6f3">
-  <meta name="description" content="Report and track building maintenance issues with Fieldwork Facilities Desk.">
+  <meta name="description" content="Report and track campus maintenance issues with Fieldwork Facilities Desk.">
   <title>Fieldwork | Campus facilities</title>
-  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-bar">
-    <div class="wrap bar-content">
-      <a class="brand" href="/" aria-label="Fieldwork home" aria-current="page"><span class="brand-mark" aria-hidden="true">F</span>Fieldwork</a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="/requests">Requests</a>
-        <a href="/help">Reporting guide</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main" class="wrap home-main">
-    <section class="home-hero" aria-labelledby="home-title">
-      <div class="hero-copy">
-        <p class="hero-label">Campus facilities desk</p>
-        <h1 id="home-title">Something on campus needs fixing?</h1>
-        <p class="hero-intro">From a leaking tap to a faulty light, let the facilities team know what needs attention and follow its progress.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="/requests?new=1">Report an issue</a>
-          <a class="button secondary" href="/requests">View request queue</a>
-        </div>
-      </div>
-      <img class="hero-photo" src="/assets/campus-courtyard.webp" alt="A shaded walkway between red-brick campus buildings" width="1200" height="800" fetchpriority="high">
-    </section>
-
-    <section class="home-section" aria-labelledby="issues-title">
-      <h2 id="issues-title">What you can report</h2>
-      <ul class="issue-types">
-        <li><h3>Electrical</h3><p>Faulty lights, outlets, and switches</p></li>
-        <li><h3>Plumbing</h3><p>Leaks, blocked drains, and broken taps</p></li>
-        <li><h3>Heating &amp; cooling</h3><p>Temperature, ventilation, and airflow issues</p></li>
-        <li><h3>General repairs</h3><p>Doors, handrails, furniture, and fixtures</p></li>
-      </ul>
-    </section>
-
-    <section class="home-help" aria-labelledby="help-title">
-      <div>
-        <h2 id="help-title">Before you submit</h2>
-        <p>Use the building and room number, describe what you observed, and choose a priority based on the impact.</p>
-      </div>
-      <a class="text-link" href="/help">Read the reporting guide <span aria-hidden="true">→</span></a>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-content"><span>Fieldwork Facilities Desk</span><a href="/help">Reporting guide</a></div>
-  </footer>
+  <div id="root"></div>
+  <script type="module" src="/web/main.jsx"></script>
 </body>
 </html>

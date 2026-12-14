@@ -2,9 +2,8 @@
 !Dockerfile
 !nginx.conf
 !index.html
-!requests.html
-!help.html
-!styles.css
-!app.js
-!assets/
-!assets/campus-courtyard.webp
+!package.json
+!package-lock.json
+!vite.config.js
+!web/
+!web/**

@@ -26,8 +26,12 @@ Use `docker compose stop` and `docker compose start` to check that requests surv
 Browser → Nginx web frontend → Node.js API → PostgreSQL
 ```
 
-- **Presentation.** Nginx serves HTML, CSS, and JavaScript, and forwards same-origin `/api/` requests.
+- **Presentation.** React renders the homepage, queue, and guide. The root Dockerfile installs locked dependencies and compiles the frontend with Node and Vite in its build stage. The runtime stage copies the built files into Nginx and forwards same-origin `/api/` requests.
 - **Application.** The Node.js API validates reports and status changes and uses parameterized SQL for all request data.
 - **Data.** PostgreSQL stores requests, with a dedicated role limited to reading, inserting, and updating status. The API and database have no published host ports.
 
 The current stack binds to the Mac's loopback address. It uses one shared queue without sign-in or staff permissions in the browser and is intended for local testing with fictional data.
+
+## Frontend development
+
+With the Docker stack running, run `npm ci` and `npm run dev` from the repository root. Open [Vite](http://localhost:5173/). Vite forwards API requests to the running stack on port 8080. Set `FIELDWORK_API_ORIGIN` when using a different port.
