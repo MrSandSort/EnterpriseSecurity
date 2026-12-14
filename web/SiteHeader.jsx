@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import fieldworkMark from './assets/fieldwork-mark.png';
+
+const links = [
+  { path: '/requests', label: 'Requests' },
+  { path: '/buildings', label: 'Buildings' },
+  { path: '/equipment', label: 'Equipment' },
+  { path: '/help', label: 'Reporting guide' },
+];
+
+export default function SiteHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const menuButton = useRef(null);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButton.current.focus();
+  }
+
+  function handleKeyDown(event) {
+    if (menuOpen && event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu();
+    }
+  }
+
+  function handleLinkClick(event) {
+    if (menuOpen && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      closeMenu();
+    }
+  }
+
+  return (
+    <header className="site-bar" onKeyDown={handleKeyDown}>
+      <div className="wrap bar-content">
+        <NavLink className="brand" to="/" end aria-label="Fieldwork home"
+          onClick={() => setMenuOpen(false)}>
+          <img className="brand-mark" src={fieldworkMark} alt="" width="38" height="38" />
+          <span>Fieldwork</span>
+        </NavLink>
+        <button className="menu-toggle" type="button" ref={menuButton}
+          aria-expanded={menuOpen} aria-controls="site-navigation"
+          onClick={() => setMenuOpen((open) => !open)}>
+          <span className="menu-icon" aria-hidden="true" />
+          Menu
+        </button>
+        <nav id="site-navigation" className="site-nav" aria-label="Main navigation" data-open={menuOpen}>
+          {links.map(({ path, label }) => (
+            <NavLink key={path} to={path} onClick={handleLinkClick}>{label}</NavLink>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}

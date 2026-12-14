@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Guide from './Guide.jsx';
 import Home from './Home.jsx';
 import Requests from './Requests.jsx';
 import { BuildingDetails, Buildings, Equipment, EquipmentDetails } from './Facilities.jsx';
+import SiteHeader from './SiteHeader.jsx';
 
 const pageTitles = {
   '/': 'Fieldwork | Campus facilities',
@@ -37,19 +38,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-bar">
-        <div className="wrap bar-content">
-          <NavLink className="brand" to="/" end aria-label="Fieldwork home">
-            <span className="brand-mark" aria-hidden="true">F</span>Fieldwork
-          </NavLink>
-          <nav className="site-nav" aria-label="Main navigation">
-            <NavLink to="/requests">Requests</NavLink>
-            <NavLink to="/buildings">Buildings</NavLink>
-            <NavLink to="/equipment">Equipment</NavLink>
-            <NavLink to="/help">Reporting guide</NavLink>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <Routes>
         <Route path="/" element={<Home />} />
