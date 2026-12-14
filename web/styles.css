@@ -1,5 +1,5 @@
 :root {
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: "Source Sans 3 Variable", "Segoe UI", sans-serif;
   color: #1e2c26;
   background: #f5f6f3;
   color-scheme: light;
@@ -45,7 +45,7 @@ a.brand:focus:not(:focus-visible) { outline: none; }
 
 .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin: 60px 0 28px; }
 h1, h2, p { margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -.055em; line-height: 1.05; }
+h1 { font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -.035em; line-height: 1.05; }
 .page-heading p { margin-top: 12px; color: var(--muted); }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 16px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .primary { color: #fff; background: var(--accent); }
