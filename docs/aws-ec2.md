@@ -1,6 +1,6 @@
 # Deploy Fieldwork to AWS Academy Learner Lab
 
-Run the AWS CLI commands from the repository root. The [CloudFormation template](../cloudformation.yaml) creates a VPC, a public subnet, and one Amazon Linux 2023 EC2 instance. The instance builds the selected Fieldwork commit and runs Nginx, the Node.js API, and PostgreSQL with Docker Compose. It uses the existing `LabInstanceProfile` by default.
+Run the AWS CLI commands from the repository root. The [CloudFormation template](../infrastructure/CloudFormation.yaml) creates a VPC, a public subnet, and one Amazon Linux 2023 EC2 instance. The instance builds the selected Fieldwork commit and runs Nginx, the Node.js API, and PostgreSQL with Docker Compose. It uses the existing `LabInstanceProfile` by default.
 
 ## 1. Activate the lab and check the CLI
 
@@ -24,7 +24,7 @@ http_cidr=203.0.113.10/32
 git fetch origin main
 fieldwork_commit=$(git rev-parse origin/main)
 aws cloudformation validate-template \
-  --template-body file://cloudformation.yaml \
+  --template-body file://infrastructure/CloudFormation.yaml \
   --profile "$aws_profile" --region "$aws_region"
 ```
 
@@ -36,7 +36,7 @@ Check the remaining lab budget and permitted EC2 instance types. The template de
 
 ```sh
 aws cloudformation deploy \
-  --template-file cloudformation.yaml \
+  --template-file infrastructure/CloudFormation.yaml \
   --stack-name "$stack_name" \
   --parameter-overrides \
     RepositoryCommit="$fieldwork_commit" \
