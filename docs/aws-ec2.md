@@ -35,12 +35,16 @@ Check that validation returns the template description and parameters. The insta
 Check the remaining lab budget and permitted EC2 instance types. The template defaults to `t3.small` and a 24 GiB encrypted root volume.
 
 ```sh
-aws cloudformation deploy \
-  --template-file infrastructure/CloudFormation.yaml \
+aws cloudformation create-stack \
   --stack-name "$stack_name" \
-  --parameter-overrides \
-    RepositoryCommit="$fieldwork_commit" \
-    AllowedHttpCidr="$http_cidr" \
+  --template-body file://infrastructure/CloudFormation.yaml \
+  --parameters \
+    "ParameterKey=RepositoryCommit,ParameterValue=$fieldwork_commit" \
+    "ParameterKey=AllowedHttpCidr,ParameterValue=$http_cidr" \
+  --profile "$aws_profile" --region "$aws_region"
+
+aws cloudformation wait stack-create-complete \
+  --stack-name "$stack_name" \
   --profile "$aws_profile" --region "$aws_region"
 ```
 
@@ -72,3 +76,11 @@ sudo journalctl -u fieldwork --no-pager -n 100
 The Fieldwork systemd service starts the built Compose stack after a reboot. If you stop and start the instance, check its current **Public IPv4 address** in the EC2 console and open that address over HTTP.
 
 The commit parameter selects the source for initial provisioning. A later change to that parameter does not rerun the bootstrap on a running instance. The PostgreSQL volume resides on the EC2 root disk. Export any coursework data you need to keep before deleting the stack or replacing the instance.
+
+## Coursework deployment verification
+
+On 14 December 2026, stack `fieldwork-coursework` reached `CREATE_COMPLETE` in AWS Academy `us-east-1`. It launched one `t3.small` instance from GitHub revision `2bffa812a2de8b6d4a8dabf3569e4ac20597813e` and received the instance’s success signal after bootstrap.
+
+- The EC2 instance was running with IMDSv2 required. The security group allowed inbound HTTP on port 80 from a single client IPv4 address.
+- The homepage and the requests, buildings, and equipment endpoints returned HTTP 200. Safari rendered the live request queue.
+- The live API created fictional request #4 and returned the saved record on a separate read.
