@@ -1,0 +1,209 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Deploy Fieldwork on one Amazon Linux 2023 EC2 instance for coursework.
+
+Parameters:
+  RepositoryCommit:
+    Type: String
+    AllowedPattern: '[a-f0-9]{40}'
+    ConstraintDescription: Enter a full commit SHA from the public Fieldwork GitHub repository.
+    Description: GitHub commit to deploy.
+  AllowedHttpCidr:
+    Type: String
+    AllowedPattern: '(?:[0-9]{1,3}\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])'
+    ConstraintDescription: Enter an IPv4 CIDR, such as 203.0.113.10/32.
+    Description: IPv4 CIDR allowed to access the Fieldwork website over HTTP.
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues:
+      - t3.small
+      - t3.medium
+    Description: Select an instance type permitted by your lab.
+  InstanceProfileName:
+    Type: String
+    Default: LabInstanceProfile
+    Description: Existing EC2 instance profile name. Leave empty to launch without one.
+  AmazonLinuxAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  HasInstanceProfile: !Not [!Equals [!Ref InstanceProfileName, '']]
+
+Resources:
+  FieldworkVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.24.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-vpc
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      InternetGatewayId: !Ref InternetGateway
+      VpcId: !Ref FieldworkVpc
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      CidrBlock: 10.24.1.0/24
+      MapPublicIpOnLaunch: true
+      VpcId: !Ref FieldworkVpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-public
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref FieldworkVpc
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetRouteTable:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet
+
+  WebsiteSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow Fieldwork HTTP access from the trusted IPv4 range
+      VpcId: !Ref FieldworkVpc
+      SecurityGroupIngress:
+        - Description: Fieldwork website
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: !Ref AllowedHttpCidr
+
+  FieldworkInstance:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - PublicDefaultRoute
+      - PublicSubnetRouteTable
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT35M
+    Properties:
+      ImageId: !Ref AmazonLinuxAmi
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !If [HasInstanceProfile, !Ref InstanceProfileName, !Ref 'AWS::NoValue']
+      SubnetId: !Ref PublicSubnet
+      SecurityGroupIds:
+        - !Ref WebsiteSecurityGroup
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            DeleteOnTermination: true
+            Encrypted: true
+            VolumeType: gp3
+            VolumeSize: 24
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ec2
+        - Key: FieldworkCommit
+          Value: !Ref RepositoryCommit
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          trap 'result=$?; if [ -x /opt/aws/bin/cfn-signal ]; then /opt/aws/bin/cfn-signal --exit-code "$result" --stack "${AWS::StackName}" --resource FieldworkInstance --region "${AWS::Region}"; fi' EXIT
+
+          dnf install -y aws-cfn-bootstrap docker gzip openssl tar
+          systemctl enable --now docker
+
+          work=$(mktemp -d)
+          install -d -m 0755 /usr/local/lib/docker/cli-plugins /opt/fieldwork
+          curl --fail --silent --show-error --location --retry 4 --connect-timeout 10 --max-time 120 \
+            https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64 \
+            -o "$work/docker-compose"
+          curl --fail --silent --show-error --location --retry 4 --connect-timeout 10 --max-time 120 \
+            https://github.com/docker/buildx/releases/download/v0.29.1/buildx-v0.29.1.linux-amd64 \
+            -o "$work/docker-buildx"
+          (
+            cd "$work"
+            sha256sum --check <<'CHECKSUMS'
+          dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372  docker-compose
+          7d2d7d6d4680aa349614965aaa33ccec43f1a9a21e908a5ce4cb6adfa5ad5141  docker-buildx
+          CHECKSUMS
+          )
+          install -m 0755 "$work/docker-compose" "$work/docker-buildx" /usr/local/lib/docker/cli-plugins/
+
+          curl --fail --silent --show-error --location --retry 4 --connect-timeout 10 --max-time 120 \
+            "https://codeload.github.com/MrSandSort/EnterpriseSecurity/tar.gz/${RepositoryCommit}" \
+            -o "$work/fieldwork.tar.gz"
+          tar -xzf "$work/fieldwork.tar.gz" -C /opt/fieldwork --strip-components=1
+          rm -rf "$work"
+
+          cd /opt/fieldwork
+          if [ ! -f .env ]; then
+            (umask 077
+              printf 'POSTGRES_PASSWORD=%s\nAPP_DB_PASSWORD=%s\n' \
+                "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
+            )
+          fi
+
+          cat > compose.ec2.yaml <<'COMPOSE'
+          services:
+            web:
+              ports: !override
+                - "0.0.0.0:80:80"
+          COMPOSE
+
+          cat > /etc/systemd/system/fieldwork.service <<'SYSTEMD'
+          [Unit]
+          Description=Fieldwork Docker Compose application
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          WorkingDirectory=/opt/fieldwork
+          ExecStart=/usr/bin/docker compose --project-name fieldwork -f compose.yaml -f compose.ec2.yaml up --detach --no-build --wait --wait-timeout 240
+          ExecStop=/usr/bin/docker compose --project-name fieldwork -f compose.yaml -f compose.ec2.yaml stop
+          TimeoutStartSec=5min
+          TimeoutStopSec=2min
+
+          [Install]
+          WantedBy=multi-user.target
+          SYSTEMD
+
+          docker compose --parallel 1 --project-name fieldwork -f compose.yaml -f compose.ec2.yaml build
+          systemctl daemon-reload
+          systemctl enable --now fieldwork.service
+
+          curl --fail --silent --show-error --retry 5 --retry-connrefused --max-time 10 http://127.0.0.1/ -o /dev/null
+          curl --fail --silent --show-error --retry 5 --retry-connrefused --max-time 10 http://127.0.0.1/api/requests -o /dev/null
+
+Outputs:
+  WebsiteUrl:
+    Description: Fieldwork website URL
+    Value: !Sub http://${FieldworkInstance.PublicIp}/
+  InstanceId:
+    Description: EC2 instance ID for console or Session Manager
+    Value: !Ref FieldworkInstance
+  BootstrapCommit:
+    Description: GitHub revision selected when the instance is first provisioned
+    Value: !Ref RepositoryCommit

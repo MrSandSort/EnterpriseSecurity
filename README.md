@@ -49,6 +49,10 @@ Browser → Nginx web frontend → Node.js API → PostgreSQL
 
 The current stack binds to the Mac's loopback address. It uses one shared queue without sign-in or staff permissions in the browser and is intended for local testing with fictional data.
 
+## Deploy on AWS
+
+Follow the [AWS Academy EC2 deployment guide](docs/aws-ec2.md) to provision Fieldwork with CloudFormation and verify the website.
+
 ## Frontend development
 
 With the Docker stack running, run `npm ci` and `npm run dev` from the repository root. Open [Vite](http://localhost:5173/). Vite forwards API requests to the running stack on port 8080. Set `FIELDWORK_API_ORIGIN` when using a different port.
