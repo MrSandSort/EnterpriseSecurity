@@ -20,6 +20,23 @@ Open the [Fieldwork homepage](http://127.0.0.1:8080/), [request queue](http://12
 
 Use `docker compose stop` and `docker compose start` to check that requests survive a restart. PostgreSQL saves them in the named `facilities-data` volume. The credentials in `.env` are ignored by Git and initialized when the volume is created. Keep that file with the existing local volume.
 
+## Browse the database with pgAdmin
+
+After setting up `.env` in the previous section, add a separate password for pgAdmin once, then start the optional service.
+
+```sh
+if ! grep -q '^PGADMIN_DEFAULT_PASSWORD=' .env; then
+  printf '\nPGADMIN_DEFAULT_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> .env
+fi
+docker compose up -d pgadmin
+```
+
+1. Open [pgAdmin](http://127.0.0.1:5050/) and sign in as `pgadmin@fieldwork.example.com` with `PGADMIN_DEFAULT_PASSWORD` from `.env`.
+2. Expand **Servers → Fieldwork PostgreSQL** and enter the `POSTGRES_PASSWORD` from `.env` when prompted.
+3. Expand **Databases → facilities → Schemas → public → Tables**. Right-click `requests`, `buildings`, or `equipment` and choose **View/Edit Data → First 100 Rows**.
+
+The pgAdmin volume keeps the login and settings. The PostgreSQL password belongs to the separate database volume. Use `docker compose stop pgadmin` to stop the browser interface. Set `PGADMIN_PORT` in `.env` if port 5050 is already in use.
+
 ## Architecture
 
 ```text

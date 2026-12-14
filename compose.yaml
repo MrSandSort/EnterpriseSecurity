@@ -62,8 +62,29 @@ services:
     networks:
       - data
 
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    profiles: ["pgadmin"]
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: pgadmin@fieldwork.example.com
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD:-}"
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_CONFIG_MAIL_SERVER: "None"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./database/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - admin
+      - data
+
 networks:
   presentation:
+  admin:
   application:
     internal: true
   data:
@@ -71,3 +92,4 @@ networks:
 
 volumes:
   facilities-data:
+  pgadmin-data:
