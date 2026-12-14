@@ -123,6 +123,29 @@ dialog input, dialog select, dialog textarea { font-weight: 400; }
 .guide-note { padding: 10px 12px; border-radius: 8px; background: #eef2ec; font-size: .88rem; line-height: 1.45; }
 .guide-wide { grid-column: 1 / -1; }
 
+.directory { padding-bottom: 52px; }
+.directory-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 18px; }
+.directory-filter label { font-size: .86rem; font-weight: 700; }
+.directory-filter input { width: min(100%, 250px); }
+.directory-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.record-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.record-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.record-card h2, .record-card h3 { margin: 6px 0; font-size: 1.12rem; overflow-wrap: anywhere; }
+.record-card a, .history-list a, .record-subtitle a, a.request-meta { color: var(--accent); text-underline-offset: 3px; }
+.record-card p, .record-subtitle, .resource-message { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.record-code { color: #315a46; font: 700 .78rem/1.2 ui-monospace, monospace; }
+.record-heading h1 { margin-top: 12px; }
+.record-heading .hero-actions { margin-top: 0; }
+.record-subtitle { margin-top: 8px; }
+.record-section { margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: #f0f4ee; }
+.record-section > h2, .record-section-header { margin-bottom: 12px; }
+.record-section-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.history-list { margin: 0; padding: 0; list-style: none; }
+.history-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.history-list li p { color: var(--muted); font-size: .8rem; margin-top: 3px; }
+.history-list a { font-weight: 700; }
+.history-list .priority { flex-shrink: 0; }
+
 @media (max-width: 860px) {
   .home-hero { grid-template-columns: 1fr 42%; min-height: 380px; }
   .issue-types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -130,7 +153,8 @@ dialog input, dialog select, dialog textarea { font-weight: 400; }
 
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 28px); }
-  .site-nav { gap: 10px; }
+  .bar-content { flex-wrap: wrap; padding-block: 10px; gap: 3px 12px; }
+  .site-nav { flex-wrap: wrap; gap: 4px 12px; }
   .site-nav a { font-size: .78rem; }
   .home-main { padding-top: 18px; }
   .home-hero { grid-template-columns: 1fr; min-height: 0; }

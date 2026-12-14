@@ -3,10 +3,13 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import Guide from './Guide.jsx';
 import Home from './Home.jsx';
 import Requests from './Requests.jsx';
+import { BuildingDetails, Buildings, Equipment, EquipmentDetails } from './Facilities.jsx';
 
 const pageTitles = {
   '/': 'Fieldwork | Campus facilities',
   '/requests': 'Maintenance requests | Fieldwork',
+  '/buildings': 'Buildings | Fieldwork',
+  '/equipment': 'Equipment | Fieldwork',
   '/help': 'Reporting guide | Fieldwork',
 };
 
@@ -25,7 +28,9 @@ export default function App() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    document.title = pageTitles[pathname] ?? 'Page not found | Fieldwork';
+    const section = pathname.startsWith('/buildings/') ? '/buildings'
+      : pathname.startsWith('/equipment/') ? '/equipment' : pathname;
+    document.title = pageTitles[section] ?? 'Page not found | Fieldwork';
     window.scrollTo(0, 0);
   }, [pathname]);
 
@@ -39,6 +44,8 @@ export default function App() {
           </NavLink>
           <nav className="site-nav" aria-label="Main navigation">
             <NavLink to="/requests">Requests</NavLink>
+            <NavLink to="/buildings">Buildings</NavLink>
+            <NavLink to="/equipment">Equipment</NavLink>
             <NavLink to="/help">Reporting guide</NavLink>
           </nav>
         </div>
@@ -47,6 +54,10 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/requests" element={<Requests />} />
+        <Route path="/buildings" element={<Buildings />} />
+        <Route path="/buildings/:id" element={<BuildingDetails />} />
+        <Route path="/equipment" element={<Equipment />} />
+        <Route path="/equipment/:id" element={<EquipmentDetails />} />
         <Route path="/help" element={<Guide />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

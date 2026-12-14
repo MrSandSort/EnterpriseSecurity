@@ -16,6 +16,7 @@ export default function Guide() {
           <h2 id="details-title">What to include</h2>
           <ul>
             <li>Give the building, floor, and room number or a nearby landmark.</li>
+            <li>Link the building and equipment if they appear in the campus directory.</li>
             <li>Say what happened, when you noticed it, and whether it happens repeatedly.</li>
             <li>Describe how the issue affects use of the space.</li>
           </ul>

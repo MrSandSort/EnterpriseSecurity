@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { api, saveRecord, useResource } from './api.js';
+import { categories } from './facilities.js';
+import FormDialog from './FormDialog.jsx';
 
 const statuses = [
   { label: 'Open', color: 'open' },
@@ -8,24 +11,7 @@ const statuses = [
 ];
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
-async function requestData(path = '', options) {
-  const response = await fetch('/api/requests' + path, options);
-  const data = await response.json().catch(() => null);
-  if (!response.ok || data === null) {
-    throw new Error(data?.error ?? 'The service is temporarily unavailable.');
-  }
-  return data;
-}
-
-function writeRequest(path, method, body) {
-  return requestData(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-function RequestRow({ request, onStatusChange }) {
+function RequestRow({ request, building, equipment, onStatusChange }) {
   const [saving, setSaving] = useState(false);
 
   async function changeStatus(event) {
@@ -49,7 +35,15 @@ function RequestRow({ request, onStatusChange }) {
           #{request.id} · {request.category} · {dateFormat.format(new Date(request.created_at))}
         </span>
       </td>
-      <td>{request.location}</td>
+      <td>
+        {request.location}
+        {request.building_id && <Link className="request-meta" to={'/buildings/' + request.building_id}>
+          {building?.name ?? 'View building'}
+        </Link>}
+        {request.equipment_id && <Link className="request-meta" to={'/equipment/' + request.equipment_id}>
+          {equipment?.name ?? 'View equipment'}
+        </Link>}
+      </td>
       <td><span className={'priority ' + request.priority.toLowerCase()}>{request.priority}</span></td>
       <td>
         <select className="status-select" aria-label={'Status for ' + request.title}
@@ -61,80 +55,77 @@ function RequestRow({ request, onStatusChange }) {
   );
 }
 
-function ReportDialog({ dialogRef, onCreate }) {
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  async function submit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setError('');
-    setSaving(true);
-    try {
-      await onCreate(Object.fromEntries(new FormData(form)));
-      form.reset();
-      dialogRef.current?.close();
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setSaving(false);
-    }
-  }
+function ReportDialog({ preset, buildings, equipment, onCreate, onClose }) {
+  const [buildingId, setBuildingId] = useState(preset.buildingId ?? '');
+  const [equipmentId, setEquipmentId] = useState(preset.equipmentId ?? '');
+  const [location, setLocation] = useState(null);
+  const [category, setCategory] = useState(null);
+  const choices = equipment.data?.filter((item) => String(item.building_id) === buildingId);
+  const selected = choices?.find((item) => String(item.id) === equipmentId);
 
   return (
-    <dialog ref={dialogRef} aria-labelledby="dialog-title" onClose={() => setError('')}
-      onCancel={(event) => { if (saving) event.preventDefault(); }}>
-      <form onSubmit={submit}>
-        <div className="dialog-heading">
-          <h2 id="dialog-title">Report a maintenance issue</h2>
-          <button type="button" className="close" aria-label="Close" disabled={saving}
-            onClick={() => dialogRef.current.close()}>×</button>
-        </div>
-        <label>Issue title<input name="title" required maxLength={100} placeholder="e.g. Water leaking under sink" /></label>
-        <label>Location<input name="location" required maxLength={80} placeholder="e.g. West Building, break room" /></label>
-        <div className="field-row">
-          <label>Category<select name="category"><option>General</option><option>Electrical</option><option>Plumbing</option><option>Heating &amp; cooling</option></select></label>
-          <label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label>
-        </div>
-        <label>Description<textarea name="description" required maxLength={1000} rows={4}
-          placeholder="What happened and what should the team check?" /></label>
-        {error && <p className="notice" role="alert">{error}</p>}
-        <button className="button primary submit" type="submit" disabled={saving}>Submit request</button>
-      </form>
-    </dialog>
+    <FormDialog title="Report a maintenance issue" submitLabel="Submit request" onClose={onClose}
+      onSubmit={(values) => onCreate({ ...values, buildingId, equipmentId })}>
+      <label>Issue title<input name="title" required maxLength={100} placeholder="e.g. Water leaking under sink" /></label>
+      <div className="field-row">
+        <label>Building<select value={buildingId} onChange={(event) => {
+          setBuildingId(event.target.value);
+          setEquipmentId('');
+        }}>
+          <option value="">Unassigned</option>
+          {buildings.data?.map((building) => <option value={building.id} key={building.id}>{building.name}</option>)}
+        </select></label>
+        <label>Equipment<select value={equipmentId} disabled={!buildingId || !equipment.data}
+          onChange={(event) => setEquipmentId(event.target.value)}>
+          <option value="">No equipment</option>
+          {choices?.map((item) => <option value={item.id} key={item.id}>{item.name} ({item.tag})</option>)}
+        </select></label>
+      </div>
+      {(buildings.error || equipment.error) && <p className="notice" role="alert">Facilities records are temporarily unavailable.</p>}
+      <label>Location<input name="location" required maxLength={80} placeholder="e.g. Level 2, reading room"
+        value={location ?? selected?.room ?? ''} onChange={(event) => setLocation(event.target.value)} /></label>
+      <div className="field-row">
+        <label>Category<select name="category" value={category ?? selected?.category ?? 'General'}
+          onChange={(event) => setCategory(event.target.value)}>
+          {categories.map((name) => <option key={name}>{name}</option>)}
+        </select></label>
+        <label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label>
+      </div>
+      <label>Description<textarea name="description" required maxLength={1000} rows={4}
+        placeholder="What happened and what should the team check?" /></label>
+    </FormDialog>
   );
 }
 
 export default function Requests() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchFromUrl = searchParams.get('search') ?? '';
   const [requests, setRequests] = useState(null);
   const [queueError, setQueueError] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchFromUrl);
   const [statusFilter, setStatusFilter] = useState('');
   const [focusId, setFocusId] = useState(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const dialog = useRef(null);
-  const newButton = useRef(null);
+  const [report, setReport] = useState(null);
+  const buildings = useResource('/buildings');
+  const equipment = useResource('/equipment');
   const filter = useRef(null);
   const table = useRef(null);
 
-  const openForm = useCallback(() => {
-    if (dialog.current.open) return;
-    newButton.current.focus({ preventScroll: true });
-    dialog.current.showModal();
-    dialog.current.querySelector('input').focus();
-  }, []);
+  useEffect(() => setSearch(searchFromUrl), [searchFromUrl]);
 
   useEffect(() => {
     if (searchParams.get('new') !== '1') return;
+    setReport({ buildingId: searchParams.get('buildingId'), equipmentId: searchParams.get('equipmentId') });
     const next = new URLSearchParams(searchParams);
     next.delete('new');
+    next.delete('buildingId');
+    next.delete('equipmentId');
     setSearchParams(next, { replace: true });
-    openForm();
-  }, [searchParams, setSearchParams, openForm]);
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     const controller = new AbortController();
-    requestData('', { signal: controller.signal }).then((items) => {
+    api('/requests', { signal: controller.signal }).then((items) => {
       setRequests((current) => current ?? items);
     }).catch((error) => {
       if (!controller.signal.aborted) setQueueError(error.message);
@@ -148,13 +139,18 @@ export default function Requests() {
 
   async function createRequest(fields) {
     if (requests === null) {
-      const items = await requestData();
+      const items = await api('/requests');
       setRequests((current) => current ?? items);
     }
-    const created = await writeRequest('', 'POST', fields);
+    const created = await saveRecord('/requests', 'POST', fields);
     setRequests((current) => [created, ...current]);
     setQueueError('');
     setSearch('');
+    if (searchParams.has('search')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('search');
+      setSearchParams(next, { replace: true });
+    }
     setStatusFilter('');
     setFocusId(created.id);
   }
@@ -162,7 +158,7 @@ export default function Requests() {
   async function updateStatus(request, status) {
     setQueueError('');
     try {
-      const updated = await writeRequest('/' + request.id, 'PATCH', { status });
+      const updated = await saveRecord('/requests/' + request.id, 'PATCH', { status });
       setRequests((current) => current.map((item) => item.id === updated.id ? updated : item));
       const activeFilter = filter.current?.value;
       if (activeFilter && activeFilter !== updated.status) filter.current.focus();
@@ -172,9 +168,17 @@ export default function Requests() {
   }
 
   const query = search.trim().toLowerCase();
+  const visibleId = /^#(\d+)$/.exec(query)?.[1];
+  const buildingsById = new Map(buildings.data?.map((building) => [building.id, building]));
+  const equipmentById = new Map(equipment.data?.map((item) => [item.id, item]));
   const visible = requests?.filter((request) => {
-    const text = [request.title, request.location, request.category, request.description].join(' ').toLowerCase();
-    return (!statusFilter || request.status === statusFilter) && text.includes(query);
+    if (statusFilter && request.status !== statusFilter) return false;
+    if (visibleId) return request.id === Number(visibleId);
+    const building = buildingsById.get(request.building_id);
+    const item = equipmentById.get(request.equipment_id);
+    const text = [request.title, request.location, request.category, request.description,
+      building?.name, item?.name, item?.tag].join(' ').toLowerCase();
+    return text.includes(query);
   });
   const queueSummary = visible
     ? visible.length + (visible.length === 1 ? ' request' : ' requests')
@@ -188,7 +192,7 @@ export default function Requests() {
             <h1 id="page-title">Maintenance requests</h1>
             <p>Search the shared queue and open a request to see its details.</p>
           </div>
-          <button className="button primary" ref={newButton} type="button" onClick={openForm}>
+          <button className="button primary" type="button" onClick={() => setReport({})}>
             <span aria-hidden="true">+</span> New request
           </button>
         </section>
@@ -227,14 +231,17 @@ export default function Requests() {
                 <tr><th scope="col">Request</th><th scope="col">Location</th><th scope="col">Priority</th><th scope="col">Status</th></tr>
               </thead>
               <tbody>
-                {visible?.map((request) => <RequestRow key={request.id} request={request} onStatusChange={updateStatus} />)}
+                {visible?.map((request) => <RequestRow key={request.id} request={request}
+                  building={buildingsById.get(request.building_id)} equipment={equipmentById.get(request.equipment_id)}
+                  onStatusChange={updateStatus} />)}
               </tbody>
             </table>
           </div>
           {visible?.length === 0 && <p className="empty">No requests match your filters.</p>}
         </section>
       </main>
-      <ReportDialog dialogRef={dialog} onCreate={createRequest} />
+      {report && <ReportDialog preset={report} buildings={buildings} equipment={equipment}
+        onCreate={createRequest} onClose={() => setReport(null)} />}
     </>
   );
 }

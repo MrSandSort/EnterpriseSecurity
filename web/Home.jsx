@@ -27,6 +27,17 @@ export default function Home() {
         </ul>
       </section>
 
+      <section className="home-help" aria-labelledby="directory-title">
+        <div>
+          <h2 id="directory-title">Campus directory</h2>
+          <p>Find a building or piece of equipment and see its maintenance history.</p>
+        </div>
+        <div className="directory-links">
+          <Link className="text-link" to="/buildings">Browse buildings <span aria-hidden="true">→</span></Link>
+          <Link className="text-link" to="/equipment">Browse equipment <span aria-hidden="true">→</span></Link>
+        </div>
+      </section>
+
       <section className="home-help" aria-labelledby="help-title">
         <div>
           <h2 id="help-title">Before you submit</h2>
